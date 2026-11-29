@@ -61,23 +61,86 @@ drop policy if exists "Public can read published testimonials" on public.testimo
 create policy "Public can read published testimonials" on public.testimonials for select to anon, authenticated using (is_published = true);
 
 -- Authorization uses server-controlled app_metadata, never user-editable user_metadata.
+-- Separate policies avoid overlapping permissive policies and cache JWT reads per statement.
+
+-- Leads: public may submit; only admins may read or manage.
+drop policy if exists "Public can submit website leads" on public.leads;
 drop policy if exists "Admins manage leads" on public.leads;
-create policy "Admins manage leads" on public.leads for all to authenticated
-using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
-with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+drop policy if exists "Admins read leads" on public.leads;
+drop policy if exists "Admins update leads" on public.leads;
+drop policy if exists "Admins delete leads" on public.leads;
+create policy "Public can submit website leads" on public.leads for insert to anon, authenticated
+with check (length(trim(name)) between 1 and 120 and length(trim(email)) between 5 and 254 and length(trim(brief)) between 5 and 5000);
+create policy "Admins read leads" on public.leads for select to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+create policy "Admins update leads" on public.leads for update to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin')
+with check (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+create policy "Admins delete leads" on public.leads for delete to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+
+-- Bookings: public may request; only admins may read or manage.
+drop policy if exists "Public can request bookings" on public.bookings;
 drop policy if exists "Admins manage bookings" on public.bookings;
-create policy "Admins manage bookings" on public.bookings for all to authenticated
-using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
-with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+drop policy if exists "Admins read bookings" on public.bookings;
+drop policy if exists "Admins update bookings" on public.bookings;
+drop policy if exists "Admins delete bookings" on public.bookings;
+create policy "Public can request bookings" on public.bookings for insert to anon, authenticated
+with check (length(trim(name)) between 1 and 120 and length(trim(email)) between 5 and 254);
+create policy "Admins read bookings" on public.bookings for select to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+create policy "Admins update bookings" on public.bookings for update to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin')
+with check (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+create policy "Admins delete bookings" on public.bookings for delete to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+
+-- Portfolio: visitors read published projects; admins can manage all projects.
+drop policy if exists "Public can read published projects" on public.portfolio_projects;
 drop policy if exists "Admins manage projects" on public.portfolio_projects;
-create policy "Admins manage projects" on public.portfolio_projects for all to authenticated
-using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
-with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+drop policy if exists "Admins read projects" on public.portfolio_projects;
+drop policy if exists "Admins insert projects" on public.portfolio_projects;
+drop policy if exists "Admins update projects" on public.portfolio_projects;
+drop policy if exists "Admins delete projects" on public.portfolio_projects;
+create policy "Public can read published projects" on public.portfolio_projects for select to anon, authenticated
+using (is_published = true or (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin'));
+create policy "Admins insert projects" on public.portfolio_projects for insert to authenticated
+with check (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+create policy "Admins update projects" on public.portfolio_projects for update to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin')
+with check (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+create policy "Admins delete projects" on public.portfolio_projects for delete to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+
+-- Testimonials: visitors read published quotes; admins can manage all testimonials.
+drop policy if exists "Public can read published testimonials" on public.testimonials;
 drop policy if exists "Admins manage testimonials" on public.testimonials;
-create policy "Admins manage testimonials" on public.testimonials for all to authenticated
-using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
-with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+drop policy if exists "Admins read testimonials" on public.testimonials;
+drop policy if exists "Admins insert testimonials" on public.testimonials;
+drop policy if exists "Admins update testimonials" on public.testimonials;
+drop policy if exists "Admins delete testimonials" on public.testimonials;
+create policy "Public can read published testimonials" on public.testimonials for select to anon, authenticated
+using (is_published = true or (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin'));
+create policy "Admins insert testimonials" on public.testimonials for insert to authenticated
+with check (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+create policy "Admins update testimonials" on public.testimonials for update to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin')
+with check (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+create policy "Admins delete testimonials" on public.testimonials for delete to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+
+-- Career applications: public may apply; only admins may read or manage.
+drop policy if exists "Public can apply for careers" on public.career_applications;
 drop policy if exists "Admins manage career applications" on public.career_applications;
-create policy "Admins manage career applications" on public.career_applications for all to authenticated
-using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
-with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+drop policy if exists "Admins read career applications" on public.career_applications;
+drop policy if exists "Admins update career applications" on public.career_applications;
+drop policy if exists "Admins delete career applications" on public.career_applications;
+create policy "Public can apply for careers" on public.career_applications for insert to anon, authenticated
+with check (length(trim(applicant_name)) between 1 and 120 and length(trim(email)) between 5 and 254);
+create policy "Admins read career applications" on public.career_applications for select to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+create policy "Admins update career applications" on public.career_applications for update to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin')
+with check (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
+create policy "Admins delete career applications" on public.career_applications for delete to authenticated
+using (((select auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin');
